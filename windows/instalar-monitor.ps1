@@ -4,11 +4,22 @@ $destino = Join-Path $env:ProgramFiles 'MonitorRede'
 $dados = Join-Path $env:ProgramData 'MonitorRede'
 $tarefa = 'MonitorRede'
 
+function Encerrar-Monitor {
+  $sinal = Join-Path $dados 'encerrar'
+  $rodando = { Get-Process MonitorRede -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$destino\*" } }
+  if ((& $rodando) -and (Test-Path $dados)) {
+    New-Item -ItemType File -Path $sinal -Force | Out-Null
+    foreach ($i in 1..40) { if (-not (& $rodando)) { break }; Start-Sleep -Milliseconds 500 }
+  }
+  Stop-ScheduledTask -TaskName 'MonitorRede' -ErrorAction SilentlyContinue
+  & $rodando | Stop-Process -Force
+  Remove-Item $sinal -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Seconds 1
+}
+
 if (-not (Test-Path (Join-Path $origem 'MonitorRede.exe'))) { throw 'Extraia o arquivo .zip inteiro antes de instalar.' }
 
-Stop-ScheduledTask -TaskName $tarefa -ErrorAction SilentlyContinue
-Get-Process MonitorRede -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$destino\*" } | Stop-Process -Force
-Start-Sleep -Seconds 1
+Encerrar-Monitor
 if (Test-Path $destino) { Remove-Item $destino -Recurse -Force }
 Copy-Item $origem $destino -Recurse
 

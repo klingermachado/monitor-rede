@@ -11,6 +11,20 @@ function Pedir($metodo, $rota, $corpo) {
   Invoke-RestMethod @p
 }
 
+function Conferir($etapa) {
+  $agora = @{}
+  foreach ($d in (Pedir Get '/api/estado').dispositivos) { $agora[$d.id] = $d }
+  $faltam = @($script:antes | Where-Object { -not $agora.ContainsKey($_.id) } | ForEach-Object { "$($_.nome) [$($_.id)]" })
+  if ($faltam) { throw "$etapa perdeu: $($faltam -join ', ')" }
+  if ($agora[$script:marcado].apelido -ne 'Aparelho marcado') { throw "$etapa perdeu o nome dado ao aparelho." }
+  Write-Host "$etapa manteve $($script:antes.Count) aparelho(s)."
+}
+
+function Marcar {
+  $script:antes = @((Pedir Get '/api/estado').dispositivos)
+  if (-not $script:antes) { throw 'Nenhum aparelho para conferir.' }
+}
+
 try {
   & "$raiz\monitor\instalar-monitor.ps1"
   $script:sessao = New-Object Microsoft.PowerShell.Commands.WebRequestSession
@@ -36,14 +50,28 @@ try {
     if ($outros) { throw "$caminho pode ser lido por outros usuários." }
   }
 
-  $antes = (Pedir Get '/api/estado').dispositivos.Count
-  Stop-ScheduledTask MonitorRede
-  Start-Sleep -Seconds 3
+  Marcar
+  $script:marcado = $antes[0].id
+  Pedir Post "/api/dispositivos/$([Uri]::EscapeDataString($marcado))" @{ apelido = 'Aparelho marcado' } | Out-Null
+
+  Marcar
   & "$raiz\monitor\instalar-monitor.ps1"
-  if ((Pedir Get '/api/estado').dispositivos.Count -lt $antes) { throw 'A atualização perdeu dados.' }
-  Write-Host "Instalação aprovada com $antes aparelho(s)."
+  Conferir 'Atualizar'
+
+  Marcar
+  & "$raiz\monitor\desinstalar-monitor.ps1"
+  & "$raiz\monitor\instalar-monitor.ps1"
+  Conferir 'Desinstalar e instalar de novo'
+
+  Marcar
+  Start-Sleep -Seconds 3
+  Stop-ScheduledTask MonitorRede
+  Start-Sleep -Seconds 2
+  Start-ScheduledTask MonitorRede
+  Start-Sleep -Seconds 12
+  Conferir 'Encerrar à força'
 } catch {
-  Get-Content "$env:ProgramData\MonitorRede\monitor.log" -ErrorAction SilentlyContinue
+  Get-Content "$env:ProgramData\MonitorRede\monitor.log" -Encoding UTF8 -ErrorAction SilentlyContinue
   throw
 }
 & "$raiz\agente\desinstalar-agente.ps1"
