@@ -1,4 +1,6 @@
 import random
+import socket
+import threading
 import time
 
 import pytest
@@ -190,3 +192,28 @@ def test_virada_do_dia(monitor):
     assert d.down_hoje == 0
     assert monitor.banco.ler("SELECT dia, down FROM consumo") == [{"dia": "2020-01-01", "down": 1000}]
     assert monitor.estado.dia == ontem
+
+
+def test_aparelho_novo_e_gravado_sem_esperar(monitor):
+    threading.Thread(target=monitor.manutencao, daemon=True).start()
+    time.sleep(1.5)
+    monitor.estado.pegar(OUTRO, "192.168.7.20")
+    time.sleep(2.2)
+    assert monitor.banco.ler("SELECT id FROM dispositivos") == [{"id": OUTRO}]
+    assert not monitor.estado.tem_novidade()
+
+
+def test_instalador_encerra_sem_perder_consumo(monitor):
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        monitor.porta = s.getsockname()[1]
+    principal = threading.Thread(target=monitor.servir, daemon=True)
+    principal.start()
+    threading.Thread(target=monitor.manutencao, daemon=True).start()
+    d = monitor.estado.pegar(OUTRO, "192.168.7.20")
+    time.sleep(2.5)
+    monitor.estado.somar(d, 777, 7)
+    monitor.sinal_encerrar.touch()
+    principal.join(15)
+    assert not principal.is_alive() and not monitor.sinal_encerrar.exists()
+    assert monitor.banco.ler("SELECT down, up FROM consumo") == [{"down": 777, "up": 7}]
