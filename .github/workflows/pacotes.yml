@@ -1,0 +1,46 @@
+name: Pacotes para Windows
+on:
+  workflow_call:
+permissions:
+  contents: read
+
+jobs:
+  montar:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install pyinstaller==6.22.3 .
+      - name: Montar os programas
+        run: |
+          pyinstaller -y --name MonitorRede --add-data "monitor_rede/static;monitor_rede/static" --add-data "monitor_rede/templates;monitor_rede/templates" --collect-submodules scapy.layers --exclude-module tkinter --exclude-module matplotlib --exclude-module IPython MonitorRede.py
+          if ($LASTEXITCODE) { exit 1 }
+          pyinstaller -y --name AgenteRede --exclude-module tkinter agente/agente.py
+          if ($LASTEXITCODE) { exit 1 }
+          New-Item -ItemType Directory pacote/monitor, pacote/agente | Out-Null
+          Copy-Item dist/MonitorRede pacote/monitor/MonitorRede -Recurse
+          Copy-Item dist/AgenteRede pacote/agente/AgenteRede -Recurse
+          foreach ($alvo in 'monitor', 'agente') {
+            foreach ($acao in 'instalar', 'desinstalar') {
+              Copy-Item "windows/$acao-$alvo.bat" "pacote/$alvo/$($acao.ToUpper()).bat"
+              Copy-Item "windows/$acao-$alvo.ps1" "pacote/$alvo/"
+            }
+            Copy-Item LICENSE "pacote/$alvo/LICENSE.txt"
+          }
+          Compress-Archive pacote/monitor/* MonitorRede-windows.zip
+          Compress-Archive pacote/agente/* AgenteRede-windows.zip
+      - name: Instalar, usar e desinstalar
+        shell: powershell
+        run: ./windows/testar-instalacao.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: "*-windows.zip"
+          if-no-files-found: error

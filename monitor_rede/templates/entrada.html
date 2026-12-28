@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor de Rede</title>
+<link rel="icon" href="/static/icone.svg">
+<link rel="stylesheet" href="/static/estilo.css">
+</head>
+<body class="entrada">
+<main class="cartao">
+  <h1>Monitor de Rede</h1>
+  {% if modo == "aguardando" %}
+  <p>Este monitor ainda não foi configurado. Abra o portal no computador onde ele está instalado para criar a senha.</p>
+  {% elif modo == "configurar" %}
+  <p class="sub">Três respostas e o monitor começa a trabalhar.</p>
+  <form id="formEntrada" data-rota="/api/configurar">
+    <fieldset>
+      <legend>Onde você vai usar?</legend>
+      <label class="opcao"><input type="radio" name="perfil" value="casa" checked> <span><strong>Em casa</strong><br>Saber quem está no Wi-Fi e se a internet está boa.</span></label>
+      <label class="opcao"><input type="radio" name="perfil" value="empresa"> <span><strong>Na empresa</strong><br>Acompanhar computadores, impressoras, quedas e segurança.</span></label>
+    </fieldset>
+    <label>Nome da rede<input name="nome_rede" maxlength="40" placeholder="Casa, Loja, Escritório"></label>
+    <label>Senha do portal<input name="senha" type="password" minlength="{{ minimo }}" maxlength="200" autocomplete="new-password" required></label>
+    <p class="sub">Pelo menos {{ minimo }} caracteres. Só você define: não existe senha padrão.</p>
+    <label>Repita a senha<input name="repetir" type="password" maxlength="200" autocomplete="new-password" required></label>
+    <p class="falha" id="falha" role="alert"></p>
+    <button class="principal">Começar</button>
+  </form>
+  {% else %}
+  <form id="formEntrada" data-rota="/api/entrar">
+    <label>Senha<input name="senha" type="password" maxlength="200" autocomplete="current-password" required autofocus></label>
+    <p class="falha" id="falha" role="alert"></p>
+    <button class="principal">Entrar</button>
+  </form>
+  {% endif %}
+</main>
+<script src="/static/entrada.js"></script>
+</body>
+</html>

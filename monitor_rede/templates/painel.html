@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monitor de Rede</title>
+<link rel="icon" href="/static/icone.svg">
+<link rel="stylesheet" href="/static/estilo.css">
+</head>
+<body data-demo="{{ 1 if demo else 0 }}">
+<header class="topo">
+  <div class="marca"><img src="/static/icone.svg" alt="" width="28" height="28"><div><h1 id="nomeRede">Monitor de Rede</h1><div class="sub" id="ligacao">Conectando…</div></div></div>
+  <nav aria-label="Seções">
+    <button data-aba="aparelhos" aria-current="page">Aparelhos</button>
+    <button data-aba="alertas">Alertas <span class="conta" id="contaAlertas" hidden></span></button>
+    <button data-aba="internet">Internet</button>
+    <button data-aba="agentes">Computadores</button>
+    <button data-aba="ajustes">Ajustes</button>
+  </nav>
+</header>
+{% if demo %}<p class="faixa-demo">Demonstração com dados fictícios. As alterações estão desligadas.</p>{% endif %}
+<main>
+  <section id="aba-aparelhos">
+    <div class="resumo">
+      <div class="situacao"><p class="frase" id="frase">Procurando os aparelhos da rede…</p><p class="sub" id="fraseSub"></p></div>
+      <div class="taxas"><div><b class="num baixa" id="tDown">–</b><span>download</span></div><div><b class="num sobe" id="tUp">–</b><span>upload</span></div></div>
+      <div class="grafico"><canvas id="grafico" role="img" aria-label="Tráfego dos últimos 2 minutos, download acima e upload abaixo"></canvas></div>
+    </div>
+    <details class="nota" id="notaVisao" hidden><summary id="notaTitulo"></summary><p id="notaTexto"></p></details>
+    <div class="barra">
+      <input type="search" id="busca" placeholder="Buscar nome, IP, MAC ou fabricante" aria-label="Buscar aparelho">
+      <select id="ordem" aria-label="Ordenar por"><option value="hoje">Mais consumo hoje</option><option value="agora">Mais consumo agora</option><option value="nome">Nome</option><option value="ip">IP</option><option value="novo">Mais novos</option></select>
+      <label class="caixa"><input type="checkbox" id="ausentes"> Mostrar desconectados</label>
+      <a class="link" href="/planilhas/aparelhos.csv">Baixar planilha</a>
+    </div>
+    <div class="duas" id="duas">
+      <div class="lista" id="lista"></div>
+      <aside id="ficha" hidden aria-label="Detalhes do aparelho" tabindex="-1"></aside>
+    </div>
+  </section>
+
+  <section id="aba-alertas" hidden>
+    <div class="barra"><h2>Alertas</h2>
+      <div class="grupo" role="group" aria-label="Mostrar"><button data-lista="abertos" aria-pressed="true">Abertos</button><button data-lista="fechados" aria-pressed="false">Resolvidos</button></div>
+      <a class="link" href="/planilhas/alertas.csv">Baixar planilha</a></div>
+    <p class="sub" id="aprendendo" hidden>Nos primeiros 15 minutos o monitor aprende quais aparelhos já são da rede. Depois disso, cada aparelho novo gera um alerta.</p>
+    <div id="listaAlertas"></div>
+  </section>
+
+  <section id="aba-internet" hidden>
+    <div class="barra"><h2>Internet</h2>
+      <div class="grupo" role="group" aria-label="Período"><button data-dias="7" aria-pressed="true">7 dias</button><button data-dias="30" aria-pressed="false">30 dias</button></div>
+      <a class="link" id="linkRelatorio" href="/relatorio?dias=7" target="_blank">Abrir relatório</a><a class="link" href="/planilhas/quedas.csv">Baixar quedas</a></div>
+    <div id="conteudoInternet"></div>
+  </section>
+
+  <section id="aba-agentes" hidden>
+    <div class="barra"><h2>Computadores com agente</h2></div>
+    <p class="texto">O agente é um programa pequeno para Windows. Ele mostra o consumo, os programas conectados e o antivírus de cada computador, sem trocar o roteador ou o switch.</p>
+    <div id="conteudoAgentes"></div>
+  </section>
+
+  <section id="aba-ajustes" hidden><div id="conteudoAjustes"></div></section>
+</main>
+<footer>Monitor de Rede {{ versao }} · Klinger M. Henrique{% if not demo %} · <button class="texto-botao" id="sair">Sair</button>{% endif %}</footer>
+<div id="aviso" role="status" aria-live="polite"></div>
+<template id="tipos">{% for t in tipos %}<option>{{ t }}</option>{% endfor %}</template>
+<script src="/static/painel.js"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatório da rede: {{ nome_rede }}</title>
+<link rel="icon" href="/static/icone.svg">
+<link rel="stylesheet" href="/static/relatorio.css">
+</head>
+<body>
+<header><div><h1>{{ nome_rede }}</h1><p>Relatório da rede, {{ inicio|data }} a {{ agora|data }}</p></div><button id="imprimir">Imprimir ou salvar em PDF</button></header>
+<section class="numeros">
+  <div><b>{% if internet.disponibilidade is none %}–{% else %}{{ ("%.2f"|format(internet.disponibilidade))|replace(".", ",") }}%{% endif %}</b><span>internet no ar</span></div>
+  <div><b>{{ internet.quedas|length }}</b><span>quedas</span></div>
+  <div><b>{{ internet.fora|duracao }}</b><span>tempo fora</span></div>
+  <div><b>{% if internet.latencia is none %}–{% else %}{{ internet.latencia|round|int }} ms{% endif %}</b><span>resposta média</span></div>
+</section>
+<p class="base">Base: {{ internet.medido|duracao }} de medição. Com o computador desligado ou suspenso, não há medição.</p>
+<h2>Quedas de internet</h2>
+{% if internet.quedas %}<table><thead><tr><th>Início</th><th>Fim</th><th>Duração</th><th>Origem provável</th></tr></thead><tbody>
+{% for q in internet.quedas %}<tr><td>{{ q.inicio|data }}</td><td>{{ q.fim|data }}</td><td>{{ (q.fim - q.inicio)|duracao }}</td><td>{{ q.origem }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>Nenhuma queda registrada.</p>{% endif %}
+<h2>Alertas do período</h2>
+{% if alertas %}<table><thead><tr><th>Gravidade</th><th>Alerta</th><th>Aparelho</th><th>Última vez</th><th>Situação</th></tr></thead><tbody>
+{% for a in alertas %}<tr><td>{{ gravidades[a.sev] }}</td><td>{{ a.titulo }}</td><td>{{ a.nome }}</td><td>{{ a.ultimo|data }}</td><td>{{ a.status }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>Nenhum alerta médio, alto ou crítico.</p>{% endif %}
+<h2>Maior consumo</h2>
+{% if consumo %}<table><thead><tr><th>Aparelho</th><th class="d">Download</th><th class="d">Upload</th></tr></thead><tbody>
+{% for c in consumo %}<tr><td>{{ c.nome }}</td><td class="d">{{ c.down|tamanho }}</td><td class="d">{{ c.up|tamanho }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>Nenhum consumo medido.</p>{% endif %}
+<h2>Aparelhos vistos pela primeira vez</h2>
+{% if novos %}<table><thead><tr><th>Aparelho</th><th>MAC</th><th>Primeira vez</th></tr></thead><tbody>
+{% for d in novos %}<tr><td>{{ d.apelido or d.nome or d.fabricante or "Aparelho sem nome" }}</td><td>{{ d.mac }}</td><td>{{ d.primeiro|data }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>Nenhum aparelho novo. {{ total }} já conhecidos.</p>{% endif %}
+<script src="/static/relatorio.js"></script>
+</body>
+</html>
