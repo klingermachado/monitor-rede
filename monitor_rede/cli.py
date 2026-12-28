@@ -81,6 +81,7 @@ def main(argv=None):
             raise SystemExit("Faixa de rede inválida. Exemplo: 192.168.0.0/24.") from None
         from .monitor import Monitor
         monitor = Monitor(pasta, info, a.porta, a.porta_rede)
+        monitor.sinal_encerrar.unlink(missing_ok=True)
         arquivo = RotatingFileHandler(pasta / "monitor.log", maxBytes=2_000_000, backupCount=3, encoding="utf-8")
         arquivo.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
         logging.getLogger().addHandler(arquivo)

@@ -30,7 +30,8 @@ class Monitor:
         self.agentes = Agentes(self.banco, self.estado)
         self.parar = threading.Event()
         self.lock_rede = threading.Lock()
-        self.servidor_rede = None
+        self.servidor_rede = self.servidor_local = None
+        self.sinal_encerrar = self.pasta / "encerrar"
         self.erro_rede = ""
         self.app = criar_app(self)
 
@@ -68,7 +69,12 @@ class Monitor:
             agora = time.monotonic()
             try:
                 self.estado.tique(segundos=agora - anterior)
-                if agora - salvamento > 10:
+                if self.sinal_encerrar.exists():
+                    self.sinal_encerrar.unlink()
+                    registro.info("Encerrando a pedido do instalador")
+                    self.servidor_local.stop()
+                    return
+                if agora - salvamento > 10 or self.estado.tem_novidade():
                     self.estado.salvar()
                     self.regras.salvar()
                     salvamento = agora
@@ -92,7 +98,7 @@ class Monitor:
             threading.Thread(target=alvo, args=args, daemon=True, name=alvo.__name__).start()
 
     def servir(self):
-        local = Servidor(("127.0.0.1", self.porta), self.app, 10)
+        local = self.servidor_local = Servidor(("127.0.0.1", self.porta), self.app, 10)
         local.prepare()
         if not self.demo:
             self.aplicar_rede()

@@ -218,6 +218,10 @@ class Estado:
                     self.regras.comportamento(d, agora, segundos)
             self.hist.append((total_d, total_u))
 
+    def tem_novidade(self):
+        with self.lock:
+            return any(d.mudou for d in self.disp.values())
+
     def salvar(self):
         with self.lock:
             acessos, self.fila_acessos = self.fila_acessos, []
